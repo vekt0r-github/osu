@@ -135,8 +135,6 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
                 // Dim intensity will decrease for beatmaps with greater visual density (avg. notes onscreen at once), after mods.
                 // The hit objects here must have been run through OsuBeatmapProcessor already, for dim to scale correctly.
                 var visualDensity = HitObject.BeatmapVisualDensity;
-                // if (visualDensity == null)
-                //     throw new InvalidOperationException();
                 if (DENSITY_FOR_MIN_DIM < visualDensity)
                     return;
                 double undimStrength = Math.Max(visualDensity - DENSITY_FOR_MAX_DIM, 0.0) / (DENSITY_FOR_MIN_DIM - DENSITY_FOR_MAX_DIM);
