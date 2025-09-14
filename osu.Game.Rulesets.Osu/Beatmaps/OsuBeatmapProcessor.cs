@@ -47,6 +47,19 @@ namespace osu.Game.Rulesets.Osu.Beatmaps
             base.PostProcess();
 
             ApplyStacking(Beatmap);
+
+            SetVisualDensity(Beatmap);
+        }
+
+        internal static void SetVisualDensity(IBeatmap beatmap) {
+            int objectCount = beatmap.HitObjects.Where(obj => obj is HitCircle || obj is Slider).Count();
+            double avgObjsPerMs = objectCount / beatmap.CalculateDrainLength();
+            double timePreempt = IBeatmapDifficultyInfo.DifficultyRange(beatmap.Difficulty.ApproachRate, OsuHitObject.PREEMPT_RANGE);
+            double visualDensity = avgObjsPerMs * timePreempt;
+            
+            var hitObjects = beatmap.HitObjects as List<OsuHitObject> ?? beatmap.HitObjects.OfType<OsuHitObject>().ToList();
+            foreach (var h in hitObjects)
+                h.BeatmapVisualDensity = visualDensity;
         }
 
         internal static void ApplyStacking(IBeatmap beatmap)

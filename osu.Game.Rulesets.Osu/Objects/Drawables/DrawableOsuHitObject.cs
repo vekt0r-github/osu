@@ -26,8 +26,19 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
     {
         public readonly IBindable<Vector2> PositionBindable = new Bindable<Vector2>();
         public readonly IBindable<int> StackHeightBindable = new Bindable<int>();
+        public readonly IBindable<double> BeatmapVisualDensityBindable = new Bindable<double>();
         public readonly IBindable<float> ScaleBindable = new BindableFloat();
         public readonly IBindable<int> IndexInCurrentComboBindable = new Bindable<int>();
+
+        /// <summary>
+        /// The average note density of the beatmap, below which the note dimming effect is maximal.
+        /// </summary>
+        internal const double DENSITY_FOR_MAX_DIM = 2.5;
+
+        /// <summary>
+        /// The average note density of the beatmap, above which the note dimming effect disappears.
+        /// </summary>
+        internal const double DENSITY_FOR_MIN_DIM = 5.0;
 
         // Must be set to update IsHovered as it's used in relax mod to detect osu hit objects.
         public override bool HandlePositionalInput => true;
@@ -61,6 +72,7 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
             IndexInCurrentComboBindable.BindTo(HitObject.IndexInCurrentComboBindable);
             PositionBindable.BindTo(HitObject.PositionBindable);
             StackHeightBindable.BindTo(HitObject.StackHeightBindable);
+            BeatmapVisualDensityBindable.BindTo(HitObject.BeatmapVisualDensityBindable);
             ScaleBindable.BindTo(HitObject.ScaleBindable);
         }
 
@@ -71,6 +83,7 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
             IndexInCurrentComboBindable.UnbindFrom(HitObject.IndexInCurrentComboBindable);
             PositionBindable.UnbindFrom(HitObject.PositionBindable);
             StackHeightBindable.UnbindFrom(HitObject.StackHeightBindable);
+            BeatmapVisualDensityBindable.UnbindFrom(HitObject.BeatmapVisualDensityBindable);
             ScaleBindable.UnbindFrom(HitObject.ScaleBindable);
         }
 
@@ -114,7 +127,23 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
 
         private void applyDim(Drawable piece)
         {
-            piece.FadeColour(new Color4(195, 195, 195, 255));
+            // The dim applies when the object's judgement window is inactive, for beginners' benefit.
+            byte dimIntensity = 255;
+
+            if (null != HitObject)
+            {
+                // Dim intensity will decrease for beatmaps with greater visual density (avg. notes onscreen at once), after mods.
+                // The hit objects here must have been run through OsuBeatmapProcessor already, for dim to scale correctly.
+                var visualDensity = HitObject.BeatmapVisualDensity;
+                // if (visualDensity == null)
+                //     throw new InvalidOperationException();
+                if (DENSITY_FOR_MIN_DIM < visualDensity)
+                    return;
+                double undimStrength = Math.Max(visualDensity - DENSITY_FOR_MAX_DIM, 0.0) / (DENSITY_FOR_MIN_DIM - DENSITY_FOR_MAX_DIM);
+                dimIntensity = (byte)Math.Truncate(undimStrength * 255 + (1 - undimStrength) * 195);
+            }
+
+            piece.FadeColour(new Color4(dimIntensity, dimIntensity, dimIntensity, 255));
             using (piece.BeginDelayedSequence(InitialLifetimeOffset - OsuHitWindows.MISS_WINDOW))
                 piece.FadeColour(Color4.White, 100);
         }

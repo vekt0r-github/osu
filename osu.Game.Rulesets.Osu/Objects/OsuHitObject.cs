@@ -155,6 +155,16 @@ namespace osu.Game.Rulesets.Osu.Objects
             set => lastInCombo.Value = value;
         }
 
+        private HitObjectProperty<double> beatmapVisualDensity;
+
+        public Bindable<double> BeatmapVisualDensityBindable => beatmapVisualDensity.Bindable;
+
+        public double BeatmapVisualDensity
+        {
+            get => beatmapVisualDensity.Value;
+            set => beatmapVisualDensity.Value = value;
+        }
+
         protected OsuHitObject()
         {
             StackHeightBindable.BindValueChanged(height =>
@@ -163,6 +173,14 @@ namespace osu.Game.Rulesets.Osu.Objects
                 {
                     if (nested is OsuHitObject osuHitObject)
                         osuHitObject.StackHeight = height.NewValue;
+                }
+            });
+            BeatmapVisualDensityBindable.BindValueChanged(height =>
+            {
+                foreach (var nested in NestedHitObjects)
+                {
+                    if (nested is OsuHitObject osuHitObject)
+                        osuHitObject.BeatmapVisualDensity = height.NewValue;
                 }
             });
         }
